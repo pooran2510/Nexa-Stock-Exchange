@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>NEXA Rajasthan Stock Exchange</title>
+<script>
+/* ---- SETTING: paste your Google Apps Script web app link between the quotes.
+        While it is empty the page runs in demo mode with made-up stock. ---- */
+const API_URL = "https://script.google.com/macros/s/AKfycbyV73g0TTMjLlr-umdNSEE5ejkf7e7KUHgPcEbZ3sN5MhLP9cet57mBtUnvClIFS58/exec";
+</script>
+<style>
+:root{color-scheme:light;--ink:#0d1626;--ink2:#1a2740;--mute:#55627a;--line:#d8dee8;--bg:#eef1f6;--card:#fff;--blue:#1d44a8;--tint:#e5ebf9;--green:#0b7043;--red:#a92a25;--amber:#8a5300}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7f9df0;outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.demo{background:#ffe7b3;color:#4c3000;text-align:center;font-size:14px;padding:7px 16px}
+.field{display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid #b5bfce;border-radius:8px;background:#fff}
+textarea.field{min-height:120px;font-size:14px}
+label.l{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+.btn{min-height:46px;padding:10px 18px;border:1px solid transparent;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.alt{background:#fff;color:var(--blue);border-color:#b5bfce}
+.btn.wa{background:var(--green)}.btn.bad{background:var(--red)}
+.btn.sm{min-height:42px;padding:7px 13px;font-size:15px}
+.btn:disabled{opacity:.55;cursor:default}
+.err{color:var(--red);font-size:15px}
+.mute{color:var(--mute);font-size:14px}
+/* login */
+#login{min-height:100vh;min-height:100dvh;background:var(--ink);color:#fff;display:grid;align-content:center;padding:32px 0}
+#login .in{width:min(400px,100% - 40px);margin:auto}
+#login h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+#login .place{color:#b9c8ea;margin:8px 0 28px}
+#login form{display:grid;gap:14px}
+#login .field{color:var(--ink)}
+#login .err{color:#ffb9b4}
+#login .btn{background:#fff;color:var(--ink)}
+.try{margin-top:26px;padding-top:20px;border-top:1px solid #33425f;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.try p{grid-column:1/-1;color:#b9c8ea;font-size:14px}
+#login .try .btn{background:transparent;border-color:#6a7a9a;color:#fff}
+/* shell */
+header{background:var(--ink);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}
+header b{display:block;font-size:18px;line-height:1.2}
+header span{color:#b9c8ea;font-size:14px}
+header button{background:none;border:1px solid #52617f;color:#fff;border-radius:8px;min-height:42px;padding:6px 12px;font-size:14px}
+nav{background:var(--ink2);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;padding:0 4px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:1 0 auto;max-width:170px;min-height:48px;background:none;border:0;border-bottom:3px solid transparent;color:#c5d0e6;font-size:14px;font-weight:600;padding:4px 8px;white-space:nowrap}
+nav em{font-style:normal;display:inline-block;min-width:20px;border-radius:10px;background:#ffd36b;color:#2e2000;font-size:13px;line-height:20px;padding:0 5px;margin-left:5px}
+@media(min-width:760px){nav button{font-size:15px}}
+nav button[aria-current=true]{color:#fff;border-color:#8fabf5}
+main.wrap{padding-top:18px;padding-bottom:70px}
+.models{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 10px;scrollbar-width:none}
+.chip{flex:none;min-height:42px;padding:6px 14px;border-radius:21px;border:1px solid #b5bfce;background:#fff;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.filters{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:8px}
+.filters .wide{grid-column:1/-1}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 10px;flex-wrap:wrap}
+.bar strong{font-size:18px}
+.link{background:none;border:0;color:var(--blue);font-weight:600;min-height:42px;padding:4px;text-decoration:underline}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:30px 1fr auto;gap:4px 12px;padding:14px;border-top:1px solid var(--line);align-items:start}
+.row:first-child{border-top:0}
+.sw{width:30px;height:30px;border-radius:50%;border:1px solid #8c97a8;display:block}
+.row h3{font-size:16px;line-height:1.3}
+.row .q{text-align:right;font-weight:700;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.row .q small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:3px}
+.row .act{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn.wo{background:#fff;color:var(--green);border-color:var(--green)}
+.st{display:inline-block;font-size:14px;font-weight:600;border-radius:6px;padding:2px 8px;margin-top:4px;background:#e8ebf1;color:var(--mute)}
+.st.OPEN{background:#fdf0d2;color:#6e4300}.st.ACCEPTED{background:#dcf2e6;color:#075c36}
+.row .act .note{align-self:center}
+.old{color:var(--amber);font-weight:600}
+.empty{padding:34px 18px;text-align:center;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.panel h2{font-size:19px;margin-bottom:6px}
+.stack{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:21px;height:21px;margin:1px 0 0;flex:none}
+.combo{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;width:100%;min-height:54px;padding:9px 14px;text-align:left;background:none;border:0;border-top:1px solid var(--line)}
+.combo:first-child{border-top:0}
+.combo i{font-style:normal;color:var(--mute);font-size:14px}.combo i.has{color:var(--green);font-weight:600}
+.scroll{overflow-x:auto;margin:0 -18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-size:14px;color:var(--mute);border-top:0}
+th:first-child,td:first-child{text-align:left;padding-left:18px;white-space:normal;min-width:150px}
+th:last-child,td:last-child{padding-right:18px}
+.issues{max-height:210px;overflow:auto;font-size:14px;margin:8px 0 0;padding-left:20px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(460px,calc(100% - 28px));color:var(--ink)}
+dialog::backdrop{background:rgba(10,18,34,.6)}
+dialog h2{font-size:20px;margin-bottom:14px}
+.end{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100% - 28px);z-index:20}
+#toast button{background:none;border:0;color:#b5c8ff;font-weight:700;min-height:36px}
+@media(min-width:760px){.filters{grid-template-columns:repeat(4,1fr)}.filters .wide{grid-column:span 2}
+.row{grid-template-columns:30px 1fr auto auto;align-items:center}.row .act{grid-column:auto;margin:0}.row .q{min-width:88px}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>Demo: dealers and stock are made up</div>
+<section id="login">
+ <div class="in">
+  <h1>Dealer Stock Exchange</h1><p class="place">NEXA dealers, Rajasthan</p>
+  <form id="lf">
+   <div><label class="l" for="lc">Dealer code</label><input class="field" id="lc" autocomplete="username" autocapitalize="characters" required></div>
+   <div><label class="l" for="lp">PIN</label><input class="field" id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></div>
+   <p class="err" id="le" role="alert" hidden></p>
+   <button class="btn" id="lb">Log in</button>
+  </form>
+  <div class="try" id="try" hidden><p>Try the demo without a PIN</p><button class="btn" data-demo="DEMO1">As a dealer</button><button class="btn" data-demo="ADMIN">As admin</button></div>
+ </div>
+</section>
+<div id="app" hidden>
+ <header><div class="wrap"><div><b>NEXA Stock Exchange</b><span id="who"></span></div><button id="out">Log out</button></div></header>
+ <nav aria-label="Main"><div class="wrap" id="tabs"></div></nav>
+ <main class="wrap" id="view"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const MASTER = {"colours":["SPLENDID SILVER","GRANDEUR GREY","NEXA BLUE (CELESTIAL)","PEARL ARCTIC WHITE","BLUISH BLACK","OPULENT RED","ENIGMATIC TEAL","EARTHERN BROWN","SPLENDID SILVER WITH BLUISH BLACK ROOF","OPULENT RED WITH BLUISH BLACK ROOF","EARTHERN BROWN WITH BLUISH BLACK ROOF","PEARL BRAVE KHAKI","PEARL BRAVE KHAKI WITH BLUISH BLACK ROOF","SIZZLING RED","GRANITE GREY","SIZZLING RED WITH BLUISH BLACK ROOF","KINETIC YELLOW WITH BLUISH BLACK ROOF","PEARL MIDNIGHT BLACK","CHESTNUT BROWN","ARCTIC WHITE WITH BLACK ROOF","OPULENT RED WITH BLACK ROOF","SPLENDID SILVER WITH BLACK ROOF","PEARL ARCTIC WHITE WITH BLUISH BLACK ROOF","LAND BREEZE GREEN WITH BLUISH BLACK ROOF","MYSTIC WHITE","MAJESTIC SILVER","MAGNIFICENT BLACK","STELLAR BRONZE"],"variants":[["BALENO","BALENO Sigma MT",[0,1,2,3]],["BALENO","BALENO Delta MT",[4,0,1,5,2,3]],["BALENO","BALENO Zeta MT",[4,0,1,5,2,6,3]],["BALENO","BALENO Alpha MT",[4,0,1,5,2,6,3]],["BALENO","BALENO Alpha (O) MT",[4,0,1,5,2,6,3]],["BALENO","BALENO Delta AGS",[4,0,1,5,2,3]],["BALENO","BALENO Zeta AGS",[4,0,1,5,2,6,3]],["BALENO","BALENO Alpha AGS",[4,0,1,5,2,6,3]],["BALENO","BALENO Alpha (O) AGS",[4,0,1,5,2,6,3]],["BALENO","BALENO Delta CNG MT",[4,0,1,5,2,3]],["BALENO","BALENO Zeta CNG MT",[4,0,1,5,2,6,3]],["BALENO","BALENO Delta CNG AGS",[4,0,1,5,2,3]],["BALENO","BALENO Zeta CNG AGS",[4,0,1,5,2,6,3]],["FRONX","FRONX Sigma Petrol",[0,1,2,3]],["FRONX","FRONX Delta Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Delta+ Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Delta AGS Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Delta+ AGS Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Delta+ DiTC Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Zeta DiTC Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Alpha DiTC Petrol",[4,0,1,2,3,8,9,10]],["FRONX","FRONX Zeta Automatic DiTC Petrol",[4,0,1,5,2,7,3]],["FRONX","FRONX Alpha Automatic DiTC Petrol",[4,0,1,2,3,8,9,10]],["FRONX","FRONX Sigma CNG",[0,1,2,3]],["FRONX","FRONX Delta CNG",[4,0,1,5,2,7,3]],["XL6","XL6 Zeta Petrol",[4,0,1,5,2,3,11]],["XL6","XL6 Alpha Petrol",[4,0,1,5,2,3,11]],["XL6","XL6 Alpha+ Petrol",[4,0,1,2,3,8,9,12]],["XL6","XL6 Zeta Automatic Petrol",[4,0,1,5,2,3,11]],["XL6","XL6 Alpha Automatic Petrol",[4,0,1,5,2,3,11]],["XL6","XL6 Alpha+ Automatic Petrol",[4,0,1,2,3,8,9,12]],["XL6","XL6 Zeta CNG",[4,0,1,5,2,3,11]],["JIMNY","JIMNY Zeta Petrol",[13,4,2,3,14]],["JIMNY","JIMNY Alpha Petrol",[4,2,3,14,15,16]],["JIMNY","JIMNY Zeta Automatic Petrol",[13,4,2,3,14]],["JIMNY","JIMNY Alpha Automatic Petrol",[4,2,3,14,15,16]],["GRAND VITARA","GRAND VITARA Sigma",[1,2,17,3]],["GRAND VITARA","GRAND VITARA Delta",[0,1,5,2,17,3,18]],["GRAND VITARA","GRAND VITARA Zeta",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Zeta (O)",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha (O)",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Delta AT",[0,1,5,2,17,3,18]],["GRAND VITARA","GRAND VITARA Zeta AT",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Zeta (O) AT",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha AT",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha (O) AT",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha ALLGRIP",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Alpha (O) ALLGRIP",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Strong Hybrid Delta+",[0,1,5,2,17,3,18]],["GRAND VITARA","GRAND VITARA Strong Hybrid Zeta+",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Strong Hybrid Zeta+ (O)",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Strong Hybrid Alpha+",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Strong Hybrid Alpha+ (O)",[0,1,2,17,3,18,19,20,21]],["GRAND VITARA","GRAND VITARA Delta CNG",[0,1,5,2,17,3,18]],["GRAND VITARA","GRAND VITARA Zeta CNG",[0,1,2,17,3,18,19,20,21]],["e VITARA","e VITARA EV DELTA 49 kWh",[4,0,1,5,2,3]],["e VITARA","e VITARA EV ZETA 61 kWh",[4,0,1,5,2,3]],["e VITARA","e VITARA EV ALPHA 61 kWh",[4,0,1,5,2,3,8,9,22,23]],["INVICTO","INVICTO Zeta+ eCVT 7S",[24,25,26,27,2]],["INVICTO","INVICTO Zeta+ eCVT 8S",[24,25,26,27,2]],["INVICTO","INVICTO Alpha+ eCVT 7S",[24,25,26,27,2]]]};
+const LIST_NAME = "Dec-26";
+/* Approximate screen colours, only to help the eye */
+const HEX={"SPLENDID SILVER":"#c3c7cb","GRANDEUR GREY":"#6b7076","NEXA BLUE (CELESTIAL)":"#1c3f94","NEXA BLUE":"#1c3f94","PEARL ARCTIC WHITE":"#f7f7f4","ARCTIC WHITE":"#f7f7f4","BLUISH BLACK":"#161c28","OPULENT RED":"#8d1424","ENIGMATIC TEAL":"#12505a","EARTHERN BROWN":"#5b3b2b","PEARL BRAVE KHAKI":"#77714f","SIZZLING RED":"#cf1624","GRANITE GREY":"#50555a","KINETIC YELLOW":"#d6df2a","PEARL MIDNIGHT BLACK":"#0f1012","CHESTNUT BROWN":"#5d3326","LAND BREEZE GREEN":"#7f9a86","MYSTIC WHITE":"#f4f3ee","MAJESTIC SILVER":"#bfc3c6","MAGNIFICENT BLACK":"#141416","STELLAR BRONZE":"#80664d","BLACK":"#121214"};
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const title=s=>String(s).replace(/[A-Za-z]+/g,w=>w.toLowerCase().replace(/^./,c=>c.toUpperCase())).replace(/\bNexa\b/g,"NEXA").replace(/ With /," with ");
+const modelName=m=>({"XL6":"XL6","e VITARA":"e VITARA"}[m]||title(m));
+const short=(m,v)=>v.toUpperCase().startsWith(m.toUpperCase()+" ")?v.slice(m.length+1):v;
+const VARS=MASTER.variants.map(([m,v,c])=>({m,v,s:short(m,v),c:c.map(i=>MASTER.colours[i]),...spec(m,v)}));
+const MODELS=[...new Set(VARS.map(x=>x.m))];
+function spec(m,v){const u=v.toUpperCase();
+ return{fuel:/CNG/.test(u)?"CNG":m==="e VITARA"?"Electric":/HYBRID/.test(u)||m==="INVICTO"?"Strong Hybrid":"Petrol",
+  tx:/ALLGRIP/.test(u)?"ALLGRIP":/AGS|AUTOMATIC|\bAT\b|ECVT|HYBRID/.test(u)||m==="e VITARA"?"Automatic":"Manual"}}
+const VBY=new Map(VARS.map(x=>[x.v,x]));
+function swatch(c){const p=String(c).toUpperCase().replace(/ ROOF$/,"").split(" WITH ");const a=HEX[p[0]]||"#dfe3ea",b=p[1]?(HEX[p[1]]||(p[1]==="SILVER"?"#c3c7cb":"#121214")):a;
+ return `<span class="sw" style="background:linear-gradient(${b} 0 38%,${a} 38%)" aria-hidden="true"></span>`}
+function age(mfg){if(!mfg)return null;const n=new Date(),[y,m]=mfg.split("-").map(Number);return Math.max(0,(n.getFullYear()-y)*12+n.getMonth()+1-m)}
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const mfgText=m=>m?`${MON[+m.slice(5)-1]} ${m.slice(0,4)}`:"";
+function months(){const o=[],d=new Date();d.setDate(1);for(let i=0;i<24;i++){o.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));d.setMonth(d.getMonth()-1)}return o}
+const cars=n=>n+(n===1?" car":" cars"), sum=a=>a.reduce((t,x)=>t+x.qty,0);
+const when=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})};
+
+/* ---------- data ---------- */
+let S={token:null,me:null,stock:[],dealers:[],requests:[]},tab="x",F=blank(),shown=60,busy=false,U=null,comboV=null,side="in";
+function blank(){return{q:"",m:"",v:"",c:"",fuel:"",tx:"",city:"",age:"",sort:"old"}}
+const store={get(){try{return sessionStorage.getItem("nxs")}catch{return null}},set(v){try{v?sessionStorage.setItem("nxs",v):sessionStorage.removeItem("nxs")}catch{}}};
+async function api(action,body={}){
+ if(!API_URL)return demoApi(action,body);
+ let r;try{r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token:S.token,...body})});r=await r.json()}
+ catch{throw Error("Could not reach the stock sheet. Check your internet and try again.")}
+ if(!r.ok){if(r.code==="AUTH")signOut();throw Error(r.error||"Something went wrong.")}
+ return r}
+function take(r){S.me=r.me;S.stock=r.stock;S.dealers=r.dealers;S.requests=r.requests||[];if(r.token){S.token=r.token;store.set(r.token)}}
+async function run(action,body,done){if(busy)return false;busy=true;try{take(await api(action,body));draw();if(done)toast(done);return true}catch(e){toast(e.message);return false}finally{busy=false}}
+const dealer=c=>S.dealers.find(d=>d.code===c)||{code:c,name:c,city:"",contact:"",whatsapp:""};
+
+/* demo backend: same behaviour, in memory */
+let D=null;
+function demoSeed(){const ds=[["DEMO1","Demo Dealer 1","Jaipur"],["DEMO2","Demo Dealer 2","Jodhpur"],["DEMO3","Demo Dealer 3","Udaipur"],["DEMO4","Demo Dealer 4","Kota"],["ADMIN","Zone Admin","Jaipur"]].map(([code,name,city])=>({code,name,city,contact:"",whatsapp:""}));
+ let k=7;const rnd=n=>(k=(k*16807)%2147483647)%n,ms=months(),st=[];
+ for(let i=0;i<46;i++){const v=VARS[rnd(VARS.length)];st.push({id:"d"+i,dealer:ds[rnd(4)].code,model:v.m,variant:v.v,colour:v.c[rnd(v.c.length)],qty:1+rnd(4),mfg:ms[rnd(9)],remark:"",updated:new Date(Date.now()-rnd(72)*36e5).toISOString()})}
+ const rq=[];const mk=(from,x,status,h)=>{const t=new Date(Date.now()-h*36e5).toISOString();rq.push({id:"r"+rq.length,from,owner:x.dealer,variant:x.variant,colour:x.colour,mfg:x.mfg,status,asked:t,updated:t})};
+ const o=st.filter(x=>x.dealer==="DEMO1"),t=st.filter(x=>x.dealer==="DEMO2");mk("DEMO3",o[0],"OPEN",2);mk("DEMO4",o[1],"OPEN",5);mk("DEMO1",t[0],"ACCEPTED",20);
+ return{ds,st,rq}}
+async function demoApi(a,b){D??=demoSeed();const now=new Date().toISOString();
+ if(a==="login"){S.me={code:b.dealer,admin:b.dealer==="ADMIN"};if(!D.ds.some(d=>d.code===b.dealer))throw Error("In demo mode use the buttons below.")}
+ const own=id=>{const x=D.st.find(s=>s.id===id);if(!x||(!S.me.admin&&x.dealer!==S.me.code))throw Error("You can change only your own stock.");return x};
+ if(a==="save"){const i=b.item;if(i.id)Object.assign(own(i.id),i,{updated:now});else D.st.push({...i,id:"n"+Math.random(),dealer:S.me.code,updated:now})}
+ if(a==="adjust"){const x=own(b.id);if(x.qty+b.delta<0)throw Error("This line is already at zero.");x.qty+=b.delta;x.updated=now}
+ if(a==="remove"){own(b.id);D.st=D.st.filter(s=>s.id!==b.id)}
+ if(a==="bulk"){const t=new Set(b.items.map(i=>i.dealer));D.st=D.st.filter(s=>!t.has(s.dealer)).concat(b.items.map(i=>({...i,id:"n"+Math.random(),updated:now})))}
+ if(a==="interest"){const x=D.st.find(s=>s.id===b.id);if(!x||x.qty<1)throw Error("This car is no longer available. Refresh the list.");D.rq.push({id:"r"+Math.random(),from:S.me.code,owner:x.dealer,variant:x.variant,colour:x.colour,mfg:x.mfg,status:"OPEN",asked:now,updated:now})}
+ if(a==="respond"){const x=D.rq.find(q=>q.id===b.id);x.status=b.status;x.updated=now}
+ return{me:S.me,requests:D.rq.filter(q=>S.me.admin||q.from===S.me.code||q.owner===S.me.code).map(x=>({...x})),stock:D.st.map(x=>({...x})),dealers:D.ds}}
+
+/* ---------- shell ---------- */
+function signOut(){S={token:null,me:null,stock:[],dealers:[],requests:[]};side="in";store.set(null);F=blank();U=null;tab="x";$("#dlg").close?.();$("#app").hidden=true;$("#login").hidden=false}
+function enter(){$("#login").hidden=true;$("#app").hidden=false;const d=dealer(S.me.code);$("#who").textContent=[d.name,d.city].filter(Boolean).join(", ");draw();scrollTo(0,0)}
+function toast(m,undo){const t=$("#toast");clearTimeout(t.t);t.innerHTML=`<span>${esc(m)}</span>`;if(undo){const b=document.createElement("button");b.textContent="Undo";b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;t.t=setTimeout(()=>t.hidden=true,undo?7000:4000)}
+async function login(code,pin){const b=$("#lb"),e=$("#le");e.hidden=true;b.disabled=true;b.textContent="Logging in…";
+ try{take(await api("login",{dealer:code,pin}));$("#lp").value="";enter()}catch(x){e.textContent=x.message;e.hidden=false}finally{b.disabled=false;b.textContent="Log in"}}
+$("#lf").onsubmit=e=>{e.preventDefault();login($("#lc").value.trim().toUpperCase(),$("#lp").value.trim())};
+$("#try").onclick=e=>{const c=e.target.dataset.demo;if(c)login(c,"")};
+$("#out").onclick=()=>{api("logout").catch(()=>{});signOut()};
+function draw(){const T=[["x","Exchange"],["m","My stock"],["i","Interested"],["c","Colours"]],w=S.requests.filter(q=>q.owner===S.me.code&&q.status==="OPEN").length;if(S.me.admin)T.push(["a","Admin"]);
+ $("#tabs").innerHTML=T.map(([k,n])=>`<button data-tab="${k}" aria-current="${k===tab}">${n}${k==="i"&&w?`<em aria-label="${w} waiting">${w}</em>`:""}</button>`).join("");
+ ({x:vExchange,m:vMine,i:vInt,c:vCombo,a:vAdmin})[tab]()}
+$("#tabs").onclick=e=>{const k=e.target.closest("button")?.dataset.tab;if(k){tab=k;U=null;draw();scrollTo(0,0)}};
+const opts=(a,cur,all,f=x=>x)=>(all!=null?`<option value="">${esc(all)}</option>`:"")+a.map(x=>`<option value="${esc(x)}"${x===cur?" selected":""}>${esc(f(x))}</option>`).join("");
+const uniq=a=>[...new Set(a)].filter(Boolean);
+
+/* ---------- exchange ---------- */
+function match(){const q=F.q.toLowerCase().split(/\s+/).filter(Boolean);
+ const r=S.stock.filter(s=>{if(s.qty<1)return false;const d=dealer(s.dealer),sp=VBY.get(s.variant)||spec(s.model,s.variant),a=age(s.mfg);
+  return(!F.m||s.model===F.m)&&(!F.v||s.variant===F.v)&&(!F.c||s.colour===F.c)&&(!F.fuel||sp.fuel===F.fuel)&&(!F.tx||sp.tx===F.tx)&&(!F.city||d.city===F.city)
+  &&(!F.age||(F.age==="n"?a!=null&&a<3:F.age==="mid"?a>=3&&a<6:a!=null&&a>=6))
+  &&q.every(w=>(s.variant+" "+s.colour+" "+d.name+" "+d.city+" "+d.code+" "+s.remark).toLowerCase().includes(w))});
+ const k={old:(a,b)=>(a.mfg||"9").localeCompare(b.mfg||"9"),qty:(a,b)=>b.qty-a.qty,upd:(a,b)=>b.updated.localeCompare(a.updated)}[F.sort];
+ return r.sort((a,b)=>k(a,b)||a.variant.localeCompare(b.variant))}
+function vExchange(){const live=S.stock.filter(s=>s.qty>0),inM=live.filter(s=>!F.m||s.model===F.m);
+ const vs=uniq((F.m?VARS.filter(x=>x.m===F.m).map(x=>x.v):[]).filter(v=>inM.some(s=>s.variant===v)).concat(inM.map(s=>s.variant)));
+ const extra=uniq(live.map(s=>s.model)).filter(m=>!MODELS.includes(m));
+ $("#view").innerHTML=`<div class="models" id="mc"><button class="chip" data-m="" aria-pressed="${!F.m}">All models</button>${MODELS.concat(extra).map(m=>`<button class="chip" data-m="${esc(m)}" aria-pressed="${F.m===m}">${esc(modelName(m))} (${sum(live.filter(s=>s.model===m))})</button>`).join("")}</div>
+ <div class="filters" id="ff"><input class="field wide" data-f="q" type="search" aria-label="Search" placeholder="Search variant, colour or dealer" value="${esc(F.q)}">
+ <select class="field" data-f="v" aria-label="Variant">${opts(vs,F.v,"All variants")}</select>
+ <select class="field" data-f="c" aria-label="Colour">${opts(uniq(inM.map(s=>s.colour)).sort(),F.c,"All colours",title)}</select>
+ <select class="field" data-f="fuel" aria-label="Fuel">${opts(["Petrol","CNG","Strong Hybrid","Electric"],F.fuel,"Any fuel")}</select>
+ <select class="field" data-f="tx" aria-label="Transmission">${opts(["Manual","Automatic","ALLGRIP"],F.tx,"Any gearbox")}</select>
+ <select class="field" data-f="city" aria-label="City">${opts(uniq(S.dealers.map(d=>d.city)).sort(),F.city,"Any city")}</select>
+ <select class="field" data-f="age" aria-label="Stock age"><option value="">Any age</option>${[["n","Under 3 months"],["mid","3 to 5 months"],["o","6 months or more"]].map(([k,n])=>`<option value="${k}"${F.age===k?" selected":""}>${n}</option>`).join("")}</select></div>
+ <div id="res"></div>`;
+ results()}
+function results(){const r=match(),any=Object.entries(F).some(([k,v])=>v&&k!=="sort");
+ $("#res").innerHTML=`<div class="bar"><strong>${cars(sum(r))} available</strong><div>${any?`<button class="link" id="clr">Clear filters</button> `:""}<button class="link" id="ref">Refresh</button> <button class="btn sm" data-go="add">Add my car</button></div></div>
+ <label class="mute" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">Sort by <select class="field" style="width:auto" data-f="sort"><option value="old">Oldest first</option><option value="qty"${F.sort==="qty"?" selected":""}>Most cars</option><option value="upd"${F.sort==="upd"?" selected":""}>Latest update</option></select></label>
+ <div class="list">${r.slice(0,shown).map(rowX).join("")||`<div class="empty">${S.stock.some(s=>s.qty>0)?"No stock matches these filters.":"No stock has been added yet. Add yours in My stock."}</div>`}</div>
+ ${r.length>shown?`<p style="text-align:center;margin-top:14px"><button class="btn alt" id="more">Show more</button></p>`:""}`}
+function info(s){const a=age(s.mfg),l=s.mfg?`Made ${mfgText(s.mfg)}`+(a>=6?` <span class="old">${a} months old</span>`:""):"Make month not given";
+ return `<p>${esc(title(s.colour))}</p><p class="mute">${l}${s.remark?`. ${esc(s.remark)}`:""}</p>`}
+function rowX(s){const d=dealer(s.dealer),mine=s.dealer===S.me.code;
+ return `<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}<p class="mute">${esc([d.name,d.city].filter(Boolean).join(", "))}</p></div><div class="q">${s.qty}<small>${s.qty===1?"car":"cars"}</small></div><div class="act">${mine?ownBtns(s):askBtns(s,d)}</div></div>`}
+const live=q=>q.status==="OPEN"||q.status==="ACCEPTED", same=(q,s)=>q.owner===s.dealer&&q.variant===s.variant&&q.colour===s.colour&&q.mfg===s.mfg;
+function askBtns(s,d){const q=S.requests.find(q=>q.from===S.me.code&&live(q)&&same(q,s));
+ return `${q?`<span class="st ${q.status} note">${q.status==="OPEN"?"Interest sent":"Accepted"}</span>`:`<button class="btn sm" data-int="${esc(s.id)}">I'm interested</button>`}<a class="btn wo sm" target="_blank" rel="noopener" href="${esc(waLink(s,d))}">WhatsApp</a>`}
+function ownBtns(s){const n=S.requests.filter(q=>q.status==="OPEN"&&same(q,s)).length;
+ return `${s.qty?`<button class="btn sm" data-sold="${esc(s.id)}">Sold 1</button>`:""}<button class="btn alt sm" data-edit="${esc(s.id)}">Edit</button><button class="btn alt sm" data-del="${esc(s.id)}">Remove</button>${n?`<button class="link" data-go="in">${n} interested</button>`:""}`}
+function waLink(s,d,reply){const me=dealer(S.me.code);let n=String(d.whatsapp).replace(/\D/g,"").replace(/^0+/,"");if(n.length===10)n="91"+n;
+ const t=`Hello${d.contact?" "+d.contact:""}, this is ${me.contact?me.contact+" from ":""}${me.name}${me.city?", "+me.city:""}.\n\n${reply?"You showed interest in this car from our stock:":"We are interested in this car from your free stock:"}\n${s.variant}\n${title(s.colour)}${s.mfg?"\nMade "+mfgText(s.mfg):""}\n\n${reply?"Shall we take it forward?":"Is it still available?"}`;
+ return `https://wa.me/${n}?text=${encodeURIComponent(t)}`}
+
+/* ---------- my stock ---------- */
+function vMine(){const r=S.stock.filter(s=>s.dealer===S.me.code).sort((a,b)=>(b.qty>0)-(a.qty>0)||a.variant.localeCompare(b.variant));
+ $("#view").innerHTML=`<div class="bar" style="margin-top:0"><strong>${cars(sum(r))} in your list</strong><div class="end"><button class="btn alt sm" data-go="up">Upload file</button><button class="btn sm" data-go="add">Add stock</button></div></div>
+ ${U?`<div class="panel" id="up"></div>`:""}
+ <div class="list">${r.map(s=>`<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}</div><div class="q">${s.qty}<small>${s.qty===1?"car":"cars"}</small></div><div class="act">${ownBtns(s)}</div></div>`).join("")||`<div class="empty">You have not added any stock yet.</div>`}</div>`;
+ if(U)vUpload()}
+function form(s){const e=s||{model:MODELS[0],variant:"",colour:"",qty:1,mfg:months()[0],remark:""},g=$("#dlg");
+ const known=VBY.get(e.variant),off=!!s&&!(known&&known.c.includes(e.colour));
+ g.innerHTML=`<h2>${s?"Edit stock":"Add stock"}</h2><form class="stack">
+ <div><label class="l" for="fm">Model</label><select class="field" id="fm">${opts(uniq(MODELS.concat(e.model)),e.model,null,modelName)}</select></div>
+ <div><label class="l" for="fv">Variant</label><select class="field" id="fv" required></select></div>
+ <div><label class="l" for="fc">Colour</label><select class="field" id="fc" required></select></div>
+ <label class="check"><input type="checkbox" id="fa"${off?" checked":""}><span>Older stock: show colours outside the ${LIST_NAME} list</span></label>
+ <div class="two"><div><label class="l" for="fq">Number of cars</label><input class="field" id="fq" type="number" inputmode="numeric" min="0" max="999" step="1" required value="${e.qty}"></div>
+ <div><label class="l" for="fd">Made in</label><select class="field" id="fd">${opts(uniq(months().concat(e.mfg)),e.mfg,"Not known",mfgText)}</select></div></div>
+ <div><label class="l" for="fr">Remark (optional)</label><input class="field" id="fr" maxlength="80" value="${esc(e.remark)}"><p class="mute" style="margin-top:4px">All dealers can see this. Do not enter customer names or chassis numbers.</p></div>
+ <div class="end"><button type="button" class="btn alt" data-x>Cancel</button><button class="btn">Save</button></div></form>`;
+ const fv=()=>{const m=$("#fm").value,l=VARS.filter(x=>x.m===m).map(x=>x.v);if(e.model===m&&e.variant&&!l.includes(e.variant))l.push(e.variant);$("#fv").innerHTML=opts(l,e.variant,"Choose variant",v=>short(m,v));fc()};
+ const fc=()=>{const cur=$("#fc").value||e.colour,v=VBY.get($("#fv").value),l=$("#fa").checked?uniq(MASTER.colours.concat(e.colour)):v?v.c:[];$("#fc").innerHTML=opts(l,cur,$("#fv").value?"Choose colour":"Choose variant first",title)};
+ $("#fm").onchange=fv;$("#fv").onchange=fc;$("#fa").onchange=fc;fv();
+ g.querySelector("[data-x]").onclick=()=>g.close();
+ g.querySelector("form").onsubmit=async x=>{x.preventDefault();const b=x.submitter;if(b)b.disabled=true;
+  const item={model:$("#fm").value,variant:$("#fv").value,colour:$("#fc").value,qty:+$("#fq").value,mfg:$("#fd").value,remark:$("#fr").value.trim()};if(s)item.id=s.id;
+  if(await run("save",{item},"Stock saved"))g.close();else if(b)b.disabled=false};
+ g.showModal()}
+function ask(h,p,btn,fn){const g=$("#dlg");g.innerHTML=`<h2>${esc(h)}</h2><p>${esc(p)}</p><div class="end" style="margin-top:20px"><button class="btn alt" data-x>Cancel</button><button class="btn bad" data-y>${esc(btn)}</button></div>`;
+ g.querySelector("[data-x]").onclick=()=>g.close();g.querySelector("[data-y]").onclick=()=>{g.close();fn()};g.showModal()}
+
+/* ---------- interested ---------- */
+const STAT={OPEN:"Waiting for reply",ACCEPTED:"Accepted",DECLINED:"Declined",WITHDRAWN:"Withdrawn"};
+function vInt(){const me=S.me.code,L={in:S.requests.filter(q=>q.owner===me),out:S.requests.filter(q=>q.from===me),all:S.requests};if(!S.me.admin&&side==="all")side="in";
+ const r=[...L[side]].sort((a,b)=>live(b)-live(a)||(b.status==="OPEN")-(a.status==="OPEN")||b.updated.localeCompare(a.updated));
+ const chips=[["in","Received"],["out","Sent"]];if(S.me.admin)chips.push(["all","All dealers"]);
+ $("#view").innerHTML=`<div class="models">${chips.map(([k,n])=>`<button class="chip" data-side="${k}" aria-pressed="${side===k}">${n} (${L[k].filter(live).length})</button>`).join("")}</div>
+ <div class="bar" style="margin-top:4px"><span class="mute">${{in:"Dealers interested in your cars",out:"Cars you have asked for",all:"Requests between all dealers, last 60 days"}[side]}</span><button class="link" id="ref">Refresh</button></div>
+ <div class="list">${r.map(rowI).join("")||`<div class="empty">${{in:"No dealer has asked for your cars yet.",out:"Tap I'm interested on any car in the Exchange and it will show here.",all:"No requests yet."}[side]}</div>`}</div>`}
+function rowI(q){const mine=q.owner===S.me.code,sent=q.from===S.me.code,o=dealer(mine?q.from:q.owner),f=dealer(q.from),nm=d=>[d.name,d.city].filter(Boolean).join(", ");
+ const left=sum(S.stock.filter(s=>same(q,s))),on=live(q),fake={variant:q.variant,colour:q.colour,mfg:q.mfg};
+ return `<div class="row">${swatch(q.colour)}<div><h3>${esc(q.variant)}</h3><p>${esc(title(q.colour))}${q.mfg?`, made ${mfgText(q.mfg)}`:""}</p><p>${mine?"Asked by ":sent?"With ":""}<strong>${esc(mine||sent?nm(o):nm(f)+" asked "+nm(o))}</strong></p><p class="mute">${esc(when(q.asked))}${on&&!left?`. <span class="old">No longer in the stock list</span>`:""}</p><span class="st ${esc(q.status)}">${STAT[q.status]||esc(q.status)}</span></div><div class="q">${on&&left?`${left}<small>in stock</small>`:""}</div>
+ <div class="act">${mine&&q.status==="OPEN"?`<button class="btn sm" data-rs="ACCEPTED" data-id="${esc(q.id)}">Accept</button>`:""}${mine&&on?`<button class="btn alt sm" data-rs="DECLINED" data-id="${esc(q.id)}">Decline</button>`:""}${sent&&on?`<button class="btn alt sm" data-rs="WITHDRAWN" data-id="${esc(q.id)}">Withdraw</button>`:""}${(mine||sent)&&on?`<a class="btn wo sm" target="_blank" rel="noopener" href="${esc(waLink(fake,o,mine))}">WhatsApp</a>`:""}</div></div>`}
+
+/* ---------- colours ---------- */
+function vCombo(){let v=VBY.get(comboV)||VARS[0];comboV=v.v;
+ $("#view").innerHTML=`<div class="models">${MODELS.map(m=>`<button class="chip" data-cm="${esc(m)}" aria-pressed="${v.m===m}">${esc(modelName(m))}</button>`).join("")}</div>
+ <label class="l" for="cv">Variant</label><select class="field" id="cv">${opts(VARS.filter(x=>x.m===v.m).map(x=>x.v),v.v,null,x=>short(v.m,x))}</select>
+ <div class="bar"><strong>${v.c.length} colours</strong><span class="mute">${LIST_NAME} colour list</span></div>
+ <div class="list">${v.c.map(c=>{const n=sum(S.stock.filter(s=>s.variant===v.v&&s.colour===c));return `<button class="combo" data-cc="${esc(c)}">${swatch(c)}<span>${esc(title(c))}</span><i class="${n?"has":""}">${n?cars(n)+" free":"No stock"}</i></button>`}).join("")}</div>
+ <p class="mute" style="margin-top:12px">Tap a colour to see who has it. Colour dots are approximate.</p>`}
+
+/* ---------- admin ---------- */
+function vAdmin(){const act=S.dealers.map(d=>{const r=S.stock.filter(s=>s.dealer===d.code&&s.qty>0),all=S.stock.filter(s=>s.dealer===d.code);return{d,n:sum(r),o:sum(r.filter(s=>age(s.mfg)>=6)),u:all.map(s=>s.updated).sort().pop()}}).sort((a,b)=>b.n-a.n);
+ const live=S.stock.filter(s=>s.qty>0);U??={text:"",res:null,old:false};
+ $("#view").innerHTML=`<div class="panel"><h2>${cars(sum(live))} with ${act.filter(a=>a.n).length} dealers</h2><p class="mute" style="margin-bottom:10px">${cars(sum(live.filter(s=>age(s.mfg)>=6)))} made 6 or more months ago</p>
+ <div class="scroll"><table><thead><tr><th>Dealer</th><th>Cars</th><th>6+ months</th><th>Last update</th></tr></thead><tbody>${act.map(a=>`<tr><td>${esc(a.d.name)}<br><span class="mute">${esc([a.d.code,a.d.city].filter(Boolean).join(", "))}</span></td><td>${a.n}</td><td>${a.o}</td><td>${esc(when(a.u))||"Never"}</td></tr>`).join("")}</tbody></table></div>
+ <p style="margin-top:14px"><button class="btn alt sm" data-go="exp">Download all stock (CSV)</button></p></div><div class="panel" id="up"></div>`;vUpload()}
+
+/* ---------- upload ---------- */
+const nk=s=>String(s??"").toUpperCase().replace(/PLUS/g,"+").replace(/COLOR/g,"COLOUR").replace(/GRAY/g,"GREY").replace(/[^A-Z0-9+]/g,"");
+const HEAD={dealer:["DEALERCODE","DEALER","CODE","DEALERNAME","OUTLET","OUTLETCODE"],model:["MODEL","MODELNAME"],variant:["VARIANT","VARIANTDESCRIPTION","VARIANTDESC","VARIANTNAME"],colour:["COLOUR","COLOURDESCRIPTION","COLOURDESC","COLOURNAME"],qty:["QTY","QUANTITY","STOCK","FREESTOCK","COUNT","NOS","NOOFCARS","CARS"],mfg:["MFGMONTH","MFG","MANUFACTURINGMONTH","MFGDATE","MONTHOFMFG","MADEIN"],remark:["REMARK","REMARKS"]};
+const CMAP=new Map(MASTER.colours.map(c=>[nk(c),c]));["NEXA BLUE","CELESTIAL BLUE","NEXA BLUE CELESTIAL"].forEach(c=>CMAP.set(nk(c),"NEXA BLUE (CELESTIAL)"));
+function findV(m,v){const k=nk(v),mk=nk(m);return VARS.find(x=>nk(x.v)===k&&(!mk||nk(x.m)===mk))||(mk&&VARS.find(x=>nk(x.m)===mk&&(nk(x.s)===k||nk(x.v)===mk+k)))||null}
+function parseM(x){if(x instanceof Date){const d=new Date(+x+432e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+ const t=String(x??"").trim();let y,m,a;const yr=n=>+n<100?2000+ +n:+n;
+ if(a=t.match(/^(\d{4})[-\/.](\d{1,2})/)){y=+a[1];m=+a[2]}
+ else if(a=t.match(/([A-Za-z]{3})[A-Za-z]*[^A-Za-z0-9]*(\d{4}|\d{2})$/)){m=MON.findIndex(k=>k.toLowerCase()===a[1].toLowerCase())+1;y=yr(a[2])}
+ else if(a=t.match(/^\d{1,2}[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/)){m=+a[1];y=yr(a[2])}
+ else if(a=t.match(/^(\d{1,2})[-\/.](\d{4}|\d{2})$/)){m=+a[1];y=yr(a[2])}
+ return y>=2015&&y<2100&&m>=1&&m<=12?y+"-"+String(m).padStart(2,"0"):""}
+function grid(t){t=t.replace(/^\uFEFF/,"");const sep=t.split("\n")[0].includes("\t")?"\t":",",o=[];let r=[],c="",q=false;
+ for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&c==="")q=true;else if(h===sep){r.push(c);c=""}else if(h==="\n"){r.push(c);o.push(r);r=[];c=""}else if(h!=="\r")c+=h}
+ r.push(c);o.push(r);return o}
+function check(g,allowOld){let hi=-1,ix={};for(let i=0;i<Math.min(15,g.length);i++){const t={};g[i].forEach((c,j)=>{for(const k in HEAD)if(t[k]==null&&HEAD[k].includes(nk(c)))t[k]=j});if(t.variant!=null&&t.colour!=null){hi=i;ix=t;break}}
+ if(hi<0)throw Error("Could not find the heading row. The file needs columns named Variant and Colour.");
+ const adm=S.me.admin&&tab==="a";if(adm&&ix.dealer==null)throw Error("Add a Dealer code column so each car goes to the right dealer.");
+ const ok=new Map(),bad=[];
+ g.slice(hi+1).forEach((r,n)=>{if(!r.some(c=>String(c??"").trim()))return;const at=k=>ix[k]==null?"":(r[ix[k]]??""),line=hi+n+2,no=w=>bad.push(`Row ${line}: ${w}`);
+  let code=S.me.code;if(adm){const k=nk(at("dealer")),hit=S.dealers.filter(d=>nk(d.code)===k);const h2=hit.length?hit:S.dealers.filter(d=>nk(d.name)===k);if(!k||h2.length!==1)return no(`dealer "${at("dealer")}" not found`);code=h2[0].code}
+  const vt=String(at("variant")).trim(),ct=String(at("colour")).trim(),v=findV(at("model"),vt),c=CMAP.get(nk(ct));
+  const model=v?v.m:MODELS.find(m=>nk(m)===nk(at("model"))||nk(vt).startsWith(nk(m)));
+  if(!vt||!ct)return no("variant or colour is blank");
+  if(!model)return no(`model not recognised for "${vt}"`);
+  if(!allowOld){if(!v)return no(`variant "${vt}" is not in the ${LIST_NAME} list`);if(!c)return no(`colour "${ct}" is not in the ${LIST_NAME} list`);if(!v.c.includes(c))return no(`${v.v} does not come in ${title(c)}`)}
+  const qs=String(at("qty")).trim(),q=ix.qty==null?1:qs===""?0:Number(qs);if(!Number.isInteger(q)||q<0||q>999)return no(`quantity "${qs}" is not valid`);if(!q)return;
+  const mt=at("mfg"),mfg=parseM(mt);if(mt&&!mfg)return no(`month "${mt}" not understood, use a form like Nov-2026`);
+  const it={dealer:code,model,variant:v?v.v:vt,colour:c||ct.toUpperCase(),qty:q,mfg,remark:String(at("remark")).trim().slice(0,80)},key=[it.dealer,it.variant,it.colour,it.mfg,it.remark].join("|");
+  if(ok.has(key))ok.get(key).qty+=q;else ok.set(key,it)});
+ return{items:[...ok.values()],bad}}
+function vUpload(){const a=tab==="a",r=U.res,ds=r?uniq(r.items.map(i=>i.dealer)):[];
+ $("#up").innerHTML=`<h2>${a?"Upload stock for all dealers":"Upload your stock"}</h2><div class="stack">
+ <p class="mute">Columns: ${a?"Dealer code, ":""}Model, Variant, Colour, Qty, Mfg month. With no Qty column, each row counts as one car. <button class="link" data-go="tpl" style="min-height:0;padding:0">Download template</button></p>
+ <div><label class="l" for="uf">Excel or CSV file</label><input class="field" id="uf" type="file" accept=".xlsx,.xls,.csv,.txt"></div>
+ <div><label class="l" for="ut">Or paste from Excel, with headings</label><textarea class="field" id="ut">${esc(U.text)}</textarea></div>
+ <label class="check"><input type="checkbox" id="uo"${U.old?" checked":""}><span>Also accept older variants and colours that are not in the ${LIST_NAME} list</span></label>
+ <div class="end" style="justify-content:flex-start"><button class="btn alt" data-go="chk">Check rows</button>${a?"":`<button class="btn alt" data-go="close">Close</button>`}</div>
+ ${U.err?`<p class="err" role="alert">${esc(U.err)}</p>`:""}
+ ${r?`<div role="status"><p><strong>${cars(sum(r.items))} ready</strong>${a?` for ${ds.length} ${ds.length===1?"dealer":"dealers"}`:""}${r.bad.length?`, <span class="err">${r.bad.length} ${r.bad.length===1?"row has a problem and":"rows have problems and"} will be left out</span>`:""}</p>${r.bad.length?`<ul class="issues">${r.bad.slice(0,200).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}</div>
+ ${r.items.length?`<p class="mute">This replaces the current stock of ${a?`these dealers only: ${esc(ds.map(c=>dealer(c).name).join(", "))}`:"your dealership"}.</p><button class="btn" data-go="send">Replace stock</button>`:""}`:""}</div>`}
+function recheck(){U.err="";U.res=null;try{const g=U.grid||(U.text.trim()?grid(U.text):null);if(!g)throw Error("Choose a file or paste your rows first.");U.res=check(g,U.old)}catch(e){U.err=e.message}vUpload()}
+function lib(){return window.XLSX?Promise.resolve():new Promise((y,n)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=y;s.onerror=()=>n(Error("The Excel reader did not load. Save the file as CSV, or paste the rows."));document.head.append(s)})}
+async function pick(f){U.grid=null;U.text="";U.res=null;U.err="";try{if(/\.xlsx?$/i.test(f.name)){await lib();const w=XLSX.read(await f.arrayBuffer(),{cellDates:true});U.grid=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:true,defval:"",blankrows:true})}else U.grid=grid(await f.text())}catch(e){U.err=e.message;return vUpload()}recheck()}
+function save(name,rows){const c=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(r=>r.map(c).join(",")).join("\r\n")],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+
+/* ---------- events ---------- */
+const V=$("#view");
+V.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if("m"in d){F.m=d.m;F.v=F.c="";shown=60;const x=$("#mc").scrollLeft;vExchange();$("#mc").scrollLeft=x}
+ else if(b.id==="clr"){F={...blank(),sort:F.sort};vExchange()}
+ else if(b.id==="ref")run("list",{},"List is up to date");
+ else if(b.id==="more"){shown+=60;results()}
+ else if(d.sold)run("adjust",{id:d.sold,delta:-1}).then(k=>k&&toast("Marked 1 as sold",()=>run("adjust",{id:d.sold,delta:1},"Sale undone")));
+ else if(d.edit)form(S.stock.find(s=>s.id===d.edit));
+ else if(d.del){const s=S.stock.find(x=>x.id===d.del);ask("Remove this stock?",`${s.variant}, ${title(s.colour)}, ${cars(s.qty)}. Other dealers will no longer see it.`,"Remove",()=>run("remove",{id:s.id},"Stock removed"))}
+ else if(d.cm){comboV=VARS.find(x=>x.m===d.cm).v;vCombo()}
+ else if(d.cc){const v=VBY.get(comboV);F={...blank(),m:v.m,v:v.v,c:d.cc};tab="x";draw();scrollTo(0,0)}
+ else if(d.int)run("interest",{id:d.int},"Interest sent. Track it in the Interested tab.");
+ else if(d.side){side=d.side;vInt()}
+ else if(d.rs)run("respond",{id:d.id,status:d.rs},{ACCEPTED:"Accepted. When the car goes, tap Sold 1 in My stock.",DECLINED:"Request declined",WITHDRAWN:"Request withdrawn"}[d.rs]);
+ else if(d.go==="in"){side="in";tab="i";U=null;draw();scrollTo(0,0)}
+ else if(d.go==="add")form();
+ else if(d.go==="up"){U={text:"",res:null,old:false};vMine()}
+ else if(d.go==="close"){U=null;vMine()}
+ else if(d.go==="chk"){const t=$("#ut").value;if(t.trim()){U.text=t;U.grid=null}recheck()}
+ else if(d.go==="send"){b.disabled=true;const items=U.res.items,keep=U;U=tab==="a"?{text:"",res:null,old:false}:null;run("bulk",{items},cars(sum(items))+" uploaded").then(k=>{if(!k){U=keep;draw()}})}
+ else if(d.go==="tpl"){const v=VARS[1],a=tab==="a",h=["Model","Variant","Colour","Qty","Mfg month","Remark"],r=[v.m,v.v,v.c[0],2,"Nov-2026",""];save("NEXA stock template.csv",a?[["Dealer code",...h],[S.dealers[0].code,...r]]:[h,r])}
+ else if(d.go==="exp")save("NEXA Rajasthan stock.csv",[["Dealer code","Dealer name","City","Model","Variant","Colour","Qty","Mfg month","Remark","Updated"],...S.stock.filter(s=>s.qty>0).map(s=>{const x=dealer(s.dealer);return[s.dealer,x.name,x.city,s.model,s.variant,s.colour,s.qty,s.mfg,s.remark,s.updated]})])});
+V.addEventListener("input",e=>{if(e.target.dataset.f==="q"){F.q=e.target.value;shown=60;results()}});
+V.addEventListener("change",e=>{const t=e.target,f=t.dataset.f;if(f&&f!=="q"){F[f]=t.value;shown=60;results()}else if(t.id==="cv"){comboV=t.value;vCombo()}else if(t.id==="uf"&&t.files[0])pick(t.files[0]);else if(t.id==="uo"){U.old=t.checked;const x=$("#ut").value;if(x.trim()){U.text=x;U.grid=null}if(U.res)recheck()}});
+/* pick up other dealers' changes when the page comes back into view */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.me&&API_URL&&!busy&&!U&&!$("#dlg").open&&document.activeElement?.dataset.f!=="q")api("list").then(r=>{take(r);if(!$("#dlg").open)draw()}).catch(()=>{})});
+if(!API_URL){$("#demo").hidden=false;$("#try").hidden=false}
+else{const t=store.get();if(t){S.token=t;api("list").then(r=>{take(r);enter()}).catch(()=>{})}}
+</script>
+</body>
+</html>
