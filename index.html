@@ -76,6 +76,7 @@ main.wrap{padding-top:18px;padding-bottom:70px}
 .st{display:inline-block;font-size:14px;font-weight:600;border-radius:6px;padding:2px 8px;margin-top:4px;background:#e8ebf1;color:var(--mute)}
 .st.OPEN{background:#fdf0d2;color:#6e4300}.st.ACCEPTED{background:#dcf2e6;color:#075c36}
 .row .act .note{align-self:center}
+.av{display:inline-block;font-size:14px;font-weight:600;border-radius:6px;padding:4px 9px;background:#dcf2e6;color:#075c36}
 .old{color:var(--amber);font-weight:600}
 .empty{padding:34px 18px;text-align:center;color:var(--mute)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
@@ -146,6 +147,7 @@ function age(mfg){if(!mfg)return null;const n=new Date(),[y,m]=mfg.split("-").ma
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const mfgText=m=>m?`${MON[+m.slice(5)-1]} ${m.slice(0,4)}`:"";
 function months(){const o=[],d=new Date();d.setDate(1);for(let i=0;i<24;i++){o.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));d.setMonth(d.getMonth()-1)}return o}
+const qtyBox=s=>S.me.admin?`<div class="q">${s.qty}<small>${s.qty===1?"car":"cars"}</small></div>`:`<div class="q"><span class="av">Available</span></div>`;
 const cars=n=>n+(n===1?" car":" cars"), sum=a=>a.reduce((t,x)=>t+x.qty,0);
 const when=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})};
 
@@ -174,18 +176,19 @@ function demoSeed(){const ds=[["DEMO1","Demo Dealer 1","Jaipur"],["DEMO2","Demo 
 async function demoApi(a,b){D??=demoSeed();const now=new Date().toISOString();
  if(a==="login"){S.me={code:b.dealer,admin:b.dealer==="ADMIN"};if(!D.ds.some(d=>d.code===b.dealer))throw Error("In demo mode use the buttons below.")}
  const own=id=>{const x=D.st.find(s=>s.id===id);if(!x||(!S.me.admin&&x.dealer!==S.me.code))throw Error("You can change only your own stock.");return x};
- if(a==="save"){const i=b.item;if(i.id)Object.assign(own(i.id),i,{updated:now});else D.st.push({...i,id:"n"+Math.random(),dealer:S.me.code,updated:now})}
+ if((a==="save"||a==="bulk")&&!S.me.admin)throw Error("Only the admin can add or edit stock.");
+ if(a==="save"){const i=b.item;if(i.id)Object.assign(own(i.id),i,{updated:now});else D.st.push({...i,id:"n"+Math.random(),updated:now})}
  if(a==="adjust"){const x=own(b.id);if(x.qty+b.delta<0)throw Error("This line is already at zero.");x.qty+=b.delta;x.updated=now}
  if(a==="remove"){own(b.id);D.st=D.st.filter(s=>s.id!==b.id)}
  if(a==="bulk"){const t=new Set(b.items.map(i=>i.dealer));D.st=D.st.filter(s=>!t.has(s.dealer)).concat(b.items.map(i=>({...i,id:"n"+Math.random(),updated:now})))}
  if(a==="interest"){const x=D.st.find(s=>s.id===b.id);if(!x||x.qty<1)throw Error("This car is no longer available. Refresh the list.");D.rq.push({id:"r"+Math.random(),from:S.me.code,owner:x.dealer,variant:x.variant,colour:x.colour,mfg:x.mfg,status:"OPEN",asked:now,updated:now})}
  if(a==="respond"){const x=D.rq.find(q=>q.id===b.id);x.status=b.status;x.updated=now}
- return{me:S.me,requests:D.rq.filter(q=>S.me.admin||q.from===S.me.code||q.owner===S.me.code).map(x=>({...x})),stock:D.st.map(x=>({...x})),dealers:D.ds}}
+ return{me:S.me,requests:D.rq.filter(q=>S.me.admin||q.from===S.me.code||q.owner===S.me.code).map(x=>({...x})),stock:D.st.filter(x=>S.me.admin||x.qty>0).map(x=>({...x,qty:S.me.admin||x.dealer===S.me.code?x.qty:1})),dealers:D.ds}}
 
 /* ---------- shell ---------- */
 function signOut(){S={token:null,me:null,stock:[],dealers:[],requests:[]};side="in";store.set(null);F=blank();U=null;tab="x";$("#dlg").close?.();$("#app").hidden=true;$("#login").hidden=false}
 function enter(){$("#login").hidden=true;$("#app").hidden=false;const d=dealer(S.me.code);$("#who").textContent=[d.name,d.city].filter(Boolean).join(", ");draw();scrollTo(0,0)}
-function toast(m,undo){const t=$("#toast");clearTimeout(t.t);t.innerHTML=`<span>${esc(m)}</span>`;if(undo){const b=document.createElement("button");b.textContent="Undo";b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;t.t=setTimeout(()=>t.hidden=true,undo?7000:4000)}
+function toast(m){const t=$("#toast");clearTimeout(t.t);t.innerHTML=`<span>${esc(m)}</span>`;t.hidden=false;t.t=setTimeout(()=>t.hidden=true,4000)}
 async function login(code,pin){const b=$("#lb"),e=$("#le");e.hidden=true;b.disabled=true;b.textContent="Logging in…";
  try{take(await api("login",{dealer:code,pin}));$("#lp").value="";enter()}catch(x){e.textContent=x.message;e.hidden=false}finally{b.disabled=false;b.textContent="Log in"}}
 $("#lf").onsubmit=e=>{e.preventDefault();login($("#lc").value.trim().toUpperCase(),$("#lp").value.trim())};
@@ -209,7 +212,7 @@ function match(){const q=F.q.toLowerCase().split(/\s+/).filter(Boolean);
 function vExchange(){const live=S.stock.filter(s=>s.qty>0),inM=live.filter(s=>!F.m||s.model===F.m);
  const vs=uniq((F.m?VARS.filter(x=>x.m===F.m).map(x=>x.v):[]).filter(v=>inM.some(s=>s.variant===v)).concat(inM.map(s=>s.variant)));
  const extra=uniq(live.map(s=>s.model)).filter(m=>!MODELS.includes(m));
- $("#view").innerHTML=`<div class="models" id="mc"><button class="chip" data-m="" aria-pressed="${!F.m}">All models</button>${MODELS.concat(extra).map(m=>`<button class="chip" data-m="${esc(m)}" aria-pressed="${F.m===m}">${esc(modelName(m))} (${sum(live.filter(s=>s.model===m))})</button>`).join("")}</div>
+ $("#view").innerHTML=`<div class="models" id="mc"><button class="chip" data-m="" aria-pressed="${!F.m}">All models</button>${MODELS.concat(extra).map(m=>`<button class="chip" data-m="${esc(m)}" aria-pressed="${F.m===m}">${esc(modelName(m))}${S.me.admin?` (${sum(live.filter(s=>s.model===m))})`:""}</button>`).join("")}</div>
  <div class="filters" id="ff"><input class="field wide" data-f="q" type="search" aria-label="Search" placeholder="Search variant, colour or dealer" value="${esc(F.q)}">
  <select class="field" data-f="v" aria-label="Variant">${opts(vs,F.v,"All variants")}</select>
  <select class="field" data-f="c" aria-label="Colour">${opts(uniq(inM.map(s=>s.colour)).sort(),F.c,"All colours",title)}</select>
@@ -220,32 +223,33 @@ function vExchange(){const live=S.stock.filter(s=>s.qty>0),inM=live.filter(s=>!F
  <div id="res"></div>`;
  results()}
 function results(){const r=match(),any=Object.entries(F).some(([k,v])=>v&&k!=="sort");
- $("#res").innerHTML=`<div class="bar"><strong>${cars(sum(r))} available</strong><div>${any?`<button class="link" id="clr">Clear filters</button> `:""}<button class="link" id="ref">Refresh</button> <button class="btn sm" data-go="add">Add my car</button></div></div>
- <label class="mute" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">Sort by <select class="field" style="width:auto" data-f="sort"><option value="old">Oldest first</option><option value="qty"${F.sort==="qty"?" selected":""}>Most cars</option><option value="upd"${F.sort==="upd"?" selected":""}>Latest update</option></select></label>
- <div class="list">${r.slice(0,shown).map(rowX).join("")||`<div class="empty">${S.stock.some(s=>s.qty>0)?"No stock matches these filters.":"No stock has been added yet. Add yours in My stock."}</div>`}</div>
+ $("#res").innerHTML=`<div class="bar"><strong>${S.me.admin?cars(sum(r))+" available":r.length+(r.length===1?" result":" results")}</strong><div>${any?`<button class="link" id="clr">Clear filters</button> `:""}<button class="link" id="ref">Refresh</button> ${S.me.admin?`<button class="btn sm" data-go="add">Add stock</button>`:""}</div></div>
+ <label class="mute" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">Sort by <select class="field" style="width:auto" data-f="sort"><option value="old">Oldest first</option>${S.me.admin?`<option value="qty"${F.sort==="qty"?" selected":""}>Most cars</option>`:""}<option value="upd"${F.sort==="upd"?" selected":""}>Latest update</option></select></label>
+ <div class="list">${r.slice(0,shown).map(rowX).join("")||`<div class="empty">${S.stock.some(s=>s.qty>0)?"No stock matches these filters.":"No stock has been uploaded yet."}</div>`}</div>
  ${r.length>shown?`<p style="text-align:center;margin-top:14px"><button class="btn alt" id="more">Show more</button></p>`:""}`}
 function info(s){const a=age(s.mfg),l=s.mfg?`Made ${mfgText(s.mfg)}`+(a>=6?` <span class="old">${a} months old</span>`:""):"Make month not given";
  return `<p>${esc(title(s.colour))}</p><p class="mute">${l}${s.remark?`. ${esc(s.remark)}`:""}</p>`}
 function rowX(s){const d=dealer(s.dealer),mine=s.dealer===S.me.code;
- return `<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}<p class="mute">${esc([d.name,d.city].filter(Boolean).join(", "))}</p></div><div class="q">${s.qty}<small>${s.qty===1?"car":"cars"}</small></div><div class="act">${mine?ownBtns(s):askBtns(s,d)}</div></div>`}
+ return `<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}<p class="mute">${mine?"Your stock, ":""}${esc([d.name,d.city].filter(Boolean).join(", "))}</p></div>${qtyBox(s)}<div class="act">${mine?ownBtns(s):askBtns(s,d)+(S.me.admin?editBtns(s):"")}</div></div>`}
 const live=q=>q.status==="OPEN"||q.status==="ACCEPTED", same=(q,s)=>q.owner===s.dealer&&q.variant===s.variant&&q.colour===s.colour&&q.mfg===s.mfg;
 function askBtns(s,d){const q=S.requests.find(q=>q.from===S.me.code&&live(q)&&same(q,s));
  return `${q?`<span class="st ${q.status} note">${q.status==="OPEN"?"Interest sent":"Accepted"}</span>`:`<button class="btn sm" data-int="${esc(s.id)}">I'm interested</button>`}<a class="btn wo sm" target="_blank" rel="noopener" href="${esc(waLink(s,d))}">WhatsApp</a>`}
+function editBtns(s){return `${S.me.admin?`<button class="btn alt sm" data-edit="${esc(s.id)}">Edit</button>`:""}<button class="btn alt sm" data-del="${esc(s.id)}">Remove</button>`}
 function ownBtns(s){const n=S.requests.filter(q=>q.status==="OPEN"&&same(q,s)).length;
- return `${s.qty?`<button class="btn sm" data-sold="${esc(s.id)}">Sold 1</button>`:""}<button class="btn alt sm" data-edit="${esc(s.id)}">Edit</button><button class="btn alt sm" data-del="${esc(s.id)}">Remove</button>${n?`<button class="link" data-go="in">${n} interested</button>`:""}`}
+ return `${editBtns(s)}${n?`<button class="link" data-go="in">${n} interested</button>`:""}`}
 function waLink(s,d,reply){const me=dealer(S.me.code);let n=String(d.whatsapp).replace(/\D/g,"").replace(/^0+/,"");if(n.length===10)n="91"+n;
  const t=`Hello${d.contact?" "+d.contact:""}, this is ${me.contact?me.contact+" from ":""}${me.name}${me.city?", "+me.city:""}.\n\n${reply?"You showed interest in this car from our stock:":"We are interested in this car from your free stock:"}\n${s.variant}\n${title(s.colour)}${s.mfg?"\nMade "+mfgText(s.mfg):""}\n\n${reply?"Shall we take it forward?":"Is it still available?"}`;
  return `https://wa.me/${n}?text=${encodeURIComponent(t)}`}
 
 /* ---------- my stock ---------- */
 function vMine(){const r=S.stock.filter(s=>s.dealer===S.me.code).sort((a,b)=>(b.qty>0)-(a.qty>0)||a.variant.localeCompare(b.variant));
- $("#view").innerHTML=`<div class="bar" style="margin-top:0"><strong>${cars(sum(r))} in your list</strong><div class="end"><button class="btn alt sm" data-go="up">Upload file</button><button class="btn sm" data-go="add">Add stock</button></div></div>
- ${U?`<div class="panel" id="up"></div>`:""}
- <div class="list">${r.map(s=>`<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}</div><div class="q">${s.qty}<small>${s.qty===1?"car":"cars"}</small></div><div class="act">${ownBtns(s)}</div></div>`).join("")||`<div class="empty">You have not added any stock yet.</div>`}</div>`;
- if(U)vUpload()}
+ $("#view").innerHTML=`<div class="bar" style="margin-top:0"><strong>${S.me.admin?cars(sum(r))+" in your list":"Your stock seen by other dealers"}</strong>${S.me.admin?`<button class="btn sm" data-go="add">Add stock</button>`:""}</div>
+ ${S.me.admin?"":`<p class="mute" style="margin-bottom:12px">The admin uploads this list. Remove a car once it is sold or no longer free.</p>`}
+ <div class="list">${r.map(s=>`<div class="row">${swatch(s.colour)}<div><h3>${esc(s.variant)}</h3>${info(s)}</div>${qtyBox(s)}<div class="act">${ownBtns(s)}</div></div>`).join("")||`<div class="empty">No stock is listed for you right now.</div>`}</div>`}
 function form(s){const e=s||{model:MODELS[0],variant:"",colour:"",qty:1,mfg:months()[0],remark:""},g=$("#dlg");
  const known=VBY.get(e.variant),off=!!s&&!(known&&known.c.includes(e.colour));
  g.innerHTML=`<h2>${s?"Edit stock":"Add stock"}</h2><form class="stack">
+ ${s?`<p class="mute">${esc(dealer(s.dealer).name)}</p>`:`<div><label class="l" for="fx">Dealer</label><select class="field" id="fx" required><option value="">Choose dealer</option>${S.dealers.map(d=>`<option value="${esc(d.code)}">${esc([d.name,d.city].filter(Boolean).join(", "))}</option>`).join("")}</select></div>`}
  <div><label class="l" for="fm">Model</label><select class="field" id="fm">${opts(uniq(MODELS.concat(e.model)),e.model,null,modelName)}</select></div>
  <div><label class="l" for="fv">Variant</label><select class="field" id="fv" required></select></div>
  <div><label class="l" for="fc">Colour</label><select class="field" id="fc" required></select></div>
@@ -259,11 +263,14 @@ function form(s){const e=s||{model:MODELS[0],variant:"",colour:"",qty:1,mfg:mont
  $("#fm").onchange=fv;$("#fv").onchange=fc;$("#fa").onchange=fc;fv();
  g.querySelector("[data-x]").onclick=()=>g.close();
  g.querySelector("form").onsubmit=async x=>{x.preventDefault();const b=x.submitter;if(b)b.disabled=true;
-  const item={model:$("#fm").value,variant:$("#fv").value,colour:$("#fc").value,qty:+$("#fq").value,mfg:$("#fd").value,remark:$("#fr").value.trim()};if(s)item.id=s.id;
+  const item={model:$("#fm").value,variant:$("#fv").value,colour:$("#fc").value,qty:+$("#fq").value,mfg:$("#fd").value,remark:$("#fr").value.trim()};if(s)item.id=s.id;else item.dealer=$("#fx").value;
   if(await run("save",{item},"Stock saved"))g.close();else if(b)b.disabled=false};
  g.showModal()}
-function ask(h,p,btn,fn){const g=$("#dlg");g.innerHTML=`<h2>${esc(h)}</h2><p>${esc(p)}</p><div class="end" style="margin-top:20px"><button class="btn alt" data-x>Cancel</button><button class="btn bad" data-y>${esc(btn)}</button></div>`;
- g.querySelector("[data-x]").onclick=()=>g.close();g.querySelector("[data-y]").onclick=()=>{g.close();fn()};g.showModal()}
+function drop(s){const g=$("#dlg"),many=s.qty>1,own=s.dealer===S.me.code;
+ g.innerHTML=`<h2>Remove this car?</h2><p><strong>${esc(s.variant)}</strong><br>${esc(title(s.colour))}${s.mfg?`, made ${mfgText(s.mfg)}`:""}${own?"":`<br>${esc(dealer(s.dealer).name)}`}</p><p style="margin-top:12px">${many?`${own?"You have":"There are"} ${s.qty} of these. Remove one if the others are still free.`:"Other dealers will no longer see it."}</p><div class="end" style="margin-top:20px"><button class="btn alt" data-x>Cancel</button>${many?`<button class="btn" data-one>Remove 1 car</button>`:""}<button class="btn bad" data-y>${many?`Remove all ${s.qty}`:"Remove"}</button></div>`;
+ g.querySelector("[data-x]").onclick=()=>g.close();
+ if(many)g.querySelector("[data-one]").onclick=()=>{g.close();run("adjust",{id:s.id,delta:-1},"1 car removed")};
+ g.querySelector("[data-y]").onclick=()=>{g.close();run("remove",{id:s.id},"Removed from the list")};g.showModal()}
 
 /* ---------- interested ---------- */
 const STAT={OPEN:"Waiting for reply",ACCEPTED:"Accepted",DECLINED:"Declined",WITHDRAWN:"Withdrawn"};
@@ -275,7 +282,7 @@ function vInt(){const me=S.me.code,L={in:S.requests.filter(q=>q.owner===me),out:
  <div class="list">${r.map(rowI).join("")||`<div class="empty">${{in:"No dealer has asked for your cars yet.",out:"Tap I'm interested on any car in the Exchange and it will show here.",all:"No requests yet."}[side]}</div>`}</div>`}
 function rowI(q){const mine=q.owner===S.me.code,sent=q.from===S.me.code,o=dealer(mine?q.from:q.owner),f=dealer(q.from),nm=d=>[d.name,d.city].filter(Boolean).join(", ");
  const left=sum(S.stock.filter(s=>same(q,s))),on=live(q),fake={variant:q.variant,colour:q.colour,mfg:q.mfg};
- return `<div class="row">${swatch(q.colour)}<div><h3>${esc(q.variant)}</h3><p>${esc(title(q.colour))}${q.mfg?`, made ${mfgText(q.mfg)}`:""}</p><p>${mine?"Asked by ":sent?"With ":""}<strong>${esc(mine||sent?nm(o):nm(f)+" asked "+nm(o))}</strong></p><p class="mute">${esc(when(q.asked))}${on&&!left?`. <span class="old">No longer in the stock list</span>`:""}</p><span class="st ${esc(q.status)}">${STAT[q.status]||esc(q.status)}</span></div><div class="q">${on&&left?`${left}<small>in stock</small>`:""}</div>
+ return `<div class="row">${swatch(q.colour)}<div><h3>${esc(q.variant)}</h3><p>${esc(title(q.colour))}${q.mfg?`, made ${mfgText(q.mfg)}`:""}</p><p>${mine?"Asked by ":sent?"With ":""}<strong>${esc(mine||sent?nm(o):nm(f)+" asked "+nm(o))}</strong></p><p class="mute">${esc(when(q.asked))}${on&&!left?`. <span class="old">No longer in the stock list</span>`:""}</p><span class="st ${esc(q.status)}">${STAT[q.status]||esc(q.status)}</span></div><div class="q">${on&&left?S.me.admin?`${left}<small>in stock</small>`:`<span class="av">Available</span>`:""}</div>
  <div class="act">${mine&&q.status==="OPEN"?`<button class="btn sm" data-rs="ACCEPTED" data-id="${esc(q.id)}">Accept</button>`:""}${mine&&on?`<button class="btn alt sm" data-rs="DECLINED" data-id="${esc(q.id)}">Decline</button>`:""}${sent&&on?`<button class="btn alt sm" data-rs="WITHDRAWN" data-id="${esc(q.id)}">Withdraw</button>`:""}${(mine||sent)&&on?`<a class="btn wo sm" target="_blank" rel="noopener" href="${esc(waLink(fake,o,mine))}">WhatsApp</a>`:""}</div></div>`}
 
 /* ---------- colours ---------- */
@@ -283,7 +290,7 @@ function vCombo(){let v=VBY.get(comboV)||VARS[0];comboV=v.v;
  $("#view").innerHTML=`<div class="models">${MODELS.map(m=>`<button class="chip" data-cm="${esc(m)}" aria-pressed="${v.m===m}">${esc(modelName(m))}</button>`).join("")}</div>
  <label class="l" for="cv">Variant</label><select class="field" id="cv">${opts(VARS.filter(x=>x.m===v.m).map(x=>x.v),v.v,null,x=>short(v.m,x))}</select>
  <div class="bar"><strong>${v.c.length} colours</strong><span class="mute">${LIST_NAME} colour list</span></div>
- <div class="list">${v.c.map(c=>{const n=sum(S.stock.filter(s=>s.variant===v.v&&s.colour===c));return `<button class="combo" data-cc="${esc(c)}">${swatch(c)}<span>${esc(title(c))}</span><i class="${n?"has":""}">${n?cars(n)+" free":"No stock"}</i></button>`}).join("")}</div>
+ <div class="list">${v.c.map(c=>{const n=sum(S.stock.filter(s=>s.variant===v.v&&s.colour===c));return `<button class="combo" data-cc="${esc(c)}">${swatch(c)}<span>${esc(title(c))}</span><i class="${n?"has":""}">${n?S.me.admin?cars(n)+" free":"Available":"Not available"}</i></button>`}).join("")}</div>
  <p class="mute" style="margin-top:12px">Tap a colour to see who has it. Colour dots are approximate.</p>`}
 
 /* ---------- admin ---------- */
@@ -346,18 +353,15 @@ V.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;c
  else if(b.id==="clr"){F={...blank(),sort:F.sort};vExchange()}
  else if(b.id==="ref")run("list",{},"List is up to date");
  else if(b.id==="more"){shown+=60;results()}
- else if(d.sold)run("adjust",{id:d.sold,delta:-1}).then(k=>k&&toast("Marked 1 as sold",()=>run("adjust",{id:d.sold,delta:1},"Sale undone")));
  else if(d.edit)form(S.stock.find(s=>s.id===d.edit));
- else if(d.del){const s=S.stock.find(x=>x.id===d.del);ask("Remove this stock?",`${s.variant}, ${title(s.colour)}, ${cars(s.qty)}. Other dealers will no longer see it.`,"Remove",()=>run("remove",{id:s.id},"Stock removed"))}
+ else if(d.del)drop(S.stock.find(x=>x.id===d.del));
  else if(d.cm){comboV=VARS.find(x=>x.m===d.cm).v;vCombo()}
  else if(d.cc){const v=VBY.get(comboV);F={...blank(),m:v.m,v:v.v,c:d.cc};tab="x";draw();scrollTo(0,0)}
  else if(d.int)run("interest",{id:d.int},"Interest sent. Track it in the Interested tab.");
  else if(d.side){side=d.side;vInt()}
- else if(d.rs)run("respond",{id:d.id,status:d.rs},{ACCEPTED:"Accepted. When the car goes, tap Sold 1 in My stock.",DECLINED:"Request declined",WITHDRAWN:"Request withdrawn"}[d.rs]);
+ else if(d.rs)run("respond",{id:d.id,status:d.rs},{ACCEPTED:"Accepted. When the car goes, remove it in My stock.",DECLINED:"Request declined",WITHDRAWN:"Request withdrawn"}[d.rs]);
  else if(d.go==="in"){side="in";tab="i";U=null;draw();scrollTo(0,0)}
  else if(d.go==="add")form();
- else if(d.go==="up"){U={text:"",res:null,old:false};vMine()}
- else if(d.go==="close"){U=null;vMine()}
  else if(d.go==="chk"){const t=$("#ut").value;if(t.trim()){U.text=t;U.grid=null}recheck()}
  else if(d.go==="send"){b.disabled=true;const items=U.res.items,keep=U;U=tab==="a"?{text:"",res:null,old:false}:null;run("bulk",{items},cars(sum(items))+" uploaded").then(k=>{if(!k){U=keep;draw()}})}
  else if(d.go==="tpl"){const v=VARS[1],a=tab==="a",h=["Model","Variant","Colour","Qty","Mfg month","Remark"],r=[v.m,v.v,v.c[0],2,"Nov-2026",""];save("NEXA stock template.csv",a?[["Dealer code",...h],[S.dealers[0].code,...r]]:[h,r])}
