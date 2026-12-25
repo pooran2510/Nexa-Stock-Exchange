@@ -304,6 +304,19 @@ function vAdmin(){const act=S.dealers.map(d=>{const r=S.stock.filter(s=>s.dealer
 const nk=s=>String(s??"").toUpperCase().replace(/PLUS/g,"+").replace(/COLOR/g,"COLOUR").replace(/GRAY/g,"GREY").replace(/[^A-Z0-9+]/g,"");
 const HEAD={dealer:["DEALERCODE","DEALER","CODE","DEALERNAME","OUTLET","OUTLETCODE"],model:["MODEL","MODELNAME"],variant:["VARIANT","VARIANTDESCRIPTION","VARIANTDESC","VARIANTNAME"],colour:["COLOUR","COLOURDESCRIPTION","COLOURDESC","COLOURNAME"],qty:["QTY","QUANTITY","STOCK","FREESTOCK","COUNT","NOS","NOOFCARS","CARS"],mfg:["MFGMONTH","MFG","MANUFACTURINGMONTH","MFGDATE","MONTHOFMFG","MADEIN"],remark:["REMARK","REMARKS"]};
 const CMAP=new Map(MASTER.colours.map(c=>[nk(c),c]));["NEXA BLUE","CELESTIAL BLUE","NEXA BLUE CELESTIAL"].forEach(c=>CMAP.set(nk(c),"NEXA BLUE (CELESTIAL)"));
+[["MIDNIGHT BLACK","PEARL MIDNIGHT BLACK"],["CHESTNUT BROWN(Prv.Cave Black)","CHESTNUT BROWN"],["ARCTIC WHITE (BLACK ROOF)","ARCTIC WHITE WITH BLACK ROOF"],["LAND BREEZE GREEN BLU BLK ROOF","LAND BREEZE GREEN WITH BLUISH BLACK ROOF"],["White with Bluish Black roof","PEARL ARCTIC WHITE WITH BLUISH BLACK ROOF"],["KINETIC YELLOW(BLU BLACK ROOF)","KINETIC YELLOW WITH BLUISH BLACK ROOF"]].forEach(([a,b])=>CMAP.set(nk(a),b));
+/* Company stock report names, e.g. MARUTI GRAND VITARA SMTHYBRID ZETA(O) 1.5L 6AT, to the names in the colour list */
+function plain(v){const u=String(v).toUpperCase().replace(/\s+/g," ").trim();if(!u.startsWith("MARUTI "))return null;
+ const t=u.replace(/^MARUTI (SUZUKI )?/,""),m=MODELS.find(x=>t.startsWith(x.toUpperCase()+" "));if(!m)return null;
+ const x=t.slice(m.length+1),g=x.match(/(SIGMA|DELTA|ZETA|ALPHA)\s*(\+)?\s*(\(O\))?/);if(!g)return null;
+ const trim=g[1]+(g[2]||""),o=g[3]?" (O)":"",cng=/\bCNG\b/.test(x),at=/\dAT\b/.test(x),ags=/\bAGS\b/.test(x);let n,note="";
+ if(m==="BALENO"){n=`${trim}${o}${cng?" CNG":""} ${ags?"AGS":"MT"}`;if(/\bISS\b/.test(x))note="1.2L ISS"}
+ else if(m==="FRONX")n=cng?trim+" CNG":trim+(ags?" AGS":at?" AUTOMATIC":"")+(/1\.0|TURBO|DITC/.test(x)?" DITC":"")+" PETROL";
+ else if(m==="GRAND VITARA"){if(/STGHYBRID|STRONG/.test(x))n="STRONG HYBRID "+trim+o;else if(cng)n=trim+" CNG";else if(/4WD|ALLGRIP/.test(x)){n=trim+o+" ALLGRIP";note=at?"4WD automatic":"4WD manual"}else n=trim+o+(at?" AT":"")}
+ else if(m==="XL6"||m==="JIMNY")n=cng?trim+" CNG":trim+(at?" AUTOMATIC":"")+" PETROL";
+ else if(m==="INVICTO")n=`${trim} ECVT ${/8 ?STR/.test(x)?"8S":"7S"}`;
+ else n=x;
+ return{m,v:m+" "+n,note}}
 function findV(m,v){const k=nk(v),mk=nk(m);return VARS.find(x=>nk(x.v)===k&&(!mk||nk(x.m)===mk))||(mk&&VARS.find(x=>nk(x.m)===mk&&(nk(x.s)===k||nk(x.v)===mk+k)))||null}
 function parseM(x){if(x instanceof Date){const d=new Date(+x+432e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
  const t=String(x??"").trim();let y,m,a;const yr=n=>+n<100?2000+ +n:+n;
@@ -315,25 +328,28 @@ function parseM(x){if(x instanceof Date){const d=new Date(+x+432e5);return d.get
 function grid(t){t=t.replace(/^\uFEFF/,"");const sep=t.split("\n")[0].includes("\t")?"\t":",",o=[];let r=[],c="",q=false;
  for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&c==="")q=true;else if(h===sep){r.push(c);c=""}else if(h==="\n"){r.push(c);o.push(r);r=[];c=""}else if(h!=="\r")c+=h}
  r.push(c);o.push(r);return o}
-function check(g,allowOld){let hi=-1,ix={};for(let i=0;i<Math.min(15,g.length);i++){const t={};g[i].forEach((c,j)=>{for(const k in HEAD)if(t[k]==null&&HEAD[k].includes(nk(c)))t[k]=j});if(t.variant!=null&&t.colour!=null){hi=i;ix=t;break}}
+function flip(g){const w=Math.max(0,...g.map(r=>r.length));return Array.from({length:w},(_,j)=>g.map(r=>r[j]??""))}
+const headed=g=>g.slice(0,15).some(r=>{const k=r.map(nk);return HEAD.variant.some(h=>k.includes(h))&&HEAD.colour.some(h=>k.includes(h))});
+function check(g,allowOld){if(!headed(g)){const f=flip(g);if(headed(f))g=f}
+ let hi=-1,ix={};for(let i=0;i<Math.min(15,g.length);i++){const t={};g[i].forEach((c,j)=>{for(const k in HEAD)if(t[k]==null&&HEAD[k].includes(nk(c)))t[k]=j});if(t.variant!=null&&t.colour!=null){hi=i;ix=t;break}}
  if(hi<0)throw Error("Could not find the heading row. The file needs columns named Variant and Colour.");
  const adm=S.me.admin&&tab==="a";if(adm&&ix.dealer==null)throw Error("Add a Dealer code column so each car goes to the right dealer.");
  const ok=new Map(),bad=[];
  g.slice(hi+1).forEach((r,n)=>{if(!r.some(c=>String(c??"").trim()))return;const at=k=>ix[k]==null?"":(r[ix[k]]??""),line=hi+n+2,no=w=>bad.push(`Row ${line}: ${w}`);
   let code=S.me.code;if(adm){const k=nk(at("dealer")),hit=S.dealers.filter(d=>nk(d.code)===k);const h2=hit.length?hit:S.dealers.filter(d=>nk(d.name)===k);if(!k||h2.length!==1)return no(`dealer "${at("dealer")}" not found`);code=h2[0].code}
-  const vt=String(at("variant")).trim(),ct=String(at("colour")).trim(),v=findV(at("model"),vt),c=CMAP.get(nk(ct));
-  const model=v?v.m:MODELS.find(m=>nk(m)===nk(at("model"))||nk(vt).startsWith(nk(m)));
+  const vt=String(at("variant")).trim(),ct=String(at("colour")).trim(),pl=plain(vt),v=pl?findV(pl.m,pl.v):findV(at("model"),vt),c=CMAP.get(nk(ct));
+  const model=v?v.m:pl?pl.m:MODELS.find(m=>nk(m)===nk(at("model"))||nk(vt).startsWith(nk(m)));
   if(!vt||!ct)return no("variant or colour is blank");
   if(!model)return no(`model not recognised for "${vt}"`);
   if(!allowOld){if(!v)return no(`variant "${vt}" is not in the ${LIST_NAME} list`);if(!c)return no(`colour "${ct}" is not in the ${LIST_NAME} list`);if(!v.c.includes(c))return no(`${v.v} does not come in ${title(c)}`)}
   const qs=String(at("qty")).trim(),q=ix.qty==null?1:qs===""?0:Number(qs);if(!Number.isInteger(q)||q<0||q>999)return no(`quantity "${qs}" is not valid`);if(!q)return;
   const mt=at("mfg"),mfg=parseM(mt);if(mt&&!mfg)return no(`month "${mt}" not understood, use a form like Nov-2026`);
-  const it={dealer:code,model,variant:v?v.v:vt,colour:c||ct.toUpperCase(),qty:q,mfg,remark:String(at("remark")).trim().slice(0,80)},key=[it.dealer,it.variant,it.colour,it.mfg,it.remark].join("|");
+  const it={dealer:code,model,variant:v?v.v:vt,colour:c||ct.toUpperCase(),qty:q,mfg,remark:(String(at("remark")).trim()||(pl?pl.note:"")).slice(0,80)},key=[it.dealer,it.variant,it.colour,it.mfg,it.remark].join("|");
   if(ok.has(key))ok.get(key).qty+=q;else ok.set(key,it)});
  return{items:[...ok.values()],bad}}
 function vUpload(){const a=tab==="a",r=U.res,ds=r?uniq(r.items.map(i=>i.dealer)):[];
  $("#up").innerHTML=`<h2>${a?"Upload stock for all dealers":"Upload your stock"}</h2><div class="stack">
- <p class="mute">Columns: ${a?"Dealer code, ":""}Model, Variant, Colour, Qty, Mfg month. With no Qty column, each row counts as one car. <button class="link" data-go="tpl" style="min-height:0;padding:0">Download template</button></p>
+ <p class="mute">Columns: ${a?"Dealer code, ":""}Model, Variant, Colour, Qty, Mfg month. With no Qty column, each row counts as one car. The company stock report works as it is. <button class="link" data-go="tpl" style="min-height:0;padding:0">Download template</button></p>
  <div><label class="l" for="uf">Excel or CSV file</label><input class="field" id="uf" type="file" accept=".xlsx,.xls,.csv,.txt"></div>
  <div><label class="l" for="ut">Or paste from Excel, with headings</label><textarea class="field" id="ut">${esc(U.text)}</textarea></div>
  <label class="check"><input type="checkbox" id="uo"${U.old?" checked":""}><span>Also accept older variants and colours that are not in the ${LIST_NAME} list</span></label>
@@ -343,7 +359,7 @@ function vUpload(){const a=tab==="a",r=U.res,ds=r?uniq(r.items.map(i=>i.dealer))
  ${r.items.length?`<p class="mute">This replaces the current stock of ${a?`these dealers only: ${esc(ds.map(c=>dealer(c).name).join(", "))}`:"your dealership"}.</p><button class="btn" data-go="send">Replace stock</button>`:""}`:""}</div>`}
 function recheck(){U.err="";U.res=null;try{const g=U.grid||(U.text.trim()?grid(U.text):null);if(!g)throw Error("Choose a file or paste your rows first.");U.res=check(g,U.old)}catch(e){U.err=e.message}vUpload()}
 function lib(){return window.XLSX?Promise.resolve():new Promise((y,n)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=y;s.onerror=()=>n(Error("The Excel reader did not load. Save the file as CSV, or paste the rows."));document.head.append(s)})}
-async function pick(f){U.grid=null;U.text="";U.res=null;U.err="";try{if(/\.xlsx?$/i.test(f.name)){await lib();const w=XLSX.read(await f.arrayBuffer(),{cellDates:true});U.grid=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:true,defval:"",blankrows:true})}else U.grid=grid(await f.text())}catch(e){U.err=e.message;return vUpload()}recheck()}
+async function pick(f){U.grid=null;U.text="";U.res=null;U.err="";try{if(/\.xlsx?$/i.test(f.name)){await lib();const w=XLSX.read(await f.arrayBuffer(),{cellDates:true});const all=w.SheetNames.map(n=>XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,raw:true,defval:"",blankrows:true}));U.grid=all.find(headed)||all.find(g=>headed(flip(g)))||all[0]}else U.grid=grid(await f.text())}catch(e){U.err=e.message;return vUpload()}recheck()}
 function save(name,rows){const c=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(r=>r.map(c).join(",")).join("\r\n")],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 
 /* ---------- events ---------- */
